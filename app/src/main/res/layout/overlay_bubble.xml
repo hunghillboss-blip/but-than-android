@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="60dp"
+    android:layout_height="60dp"
+    android:padding="2dp">
+
+    <ImageView
+        android:id="@+id/ivBubble"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_bubble_circle"
+        android:contentDescription="Bút Thần"
+        android:elevation="6dp"
+        android:padding="11dp"
+        android:src="@drawable/ic_mic_logo" />
+</FrameLayout>

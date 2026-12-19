@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bút Thần</string>
+    <string name="accessibility_service_label">Bút Thần - Tự điền Sổ Thu Chi</string>
+    <string name="accessibility_service_description">Cho phép Bút Thần tự động mở ứng dụng Sổ Thu Chi và điền các khoản chi tiêu, thu nhập từ giọng nói của bạn vào đúng hạng mục.</string>
+</resources>
