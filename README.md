@@ -2,8 +2,9 @@
 
 Ứng dụng Android trợ lý giọng nói tiếng Việt giúp bạn đọc nhanh các khoản chi tiêu / thu nhập hằng ngày và **tự động điền vào ứng dụng Sổ Thu Chi (`com.hg.moneymanager.budgetapp`)** thông qua Android `AccessibilityService`.
 
-## Tính năng chính (v1.1)
+## Tính năng chính (v1.2)
 
+- **Tự cập nhật ngay trong ứng dụng:** Nút **"Kiểm tra & Cập nhật"** tự kiểm tra GitHub Releases mới nhất, hiển thị tiến trình tải về và mở trình cài đặt Android tự động (không cần tự mở trình duyệt tải file).
 - **An toàn hơn với ứng dụng ngân hàng:**
   - **Đã gỡ bỏ hoàn toàn quyền `SYSTEM_ALERT_WINDOW` (Hiện trên ứng dụng khác)** — không còn nút nổi đè lên màn hình ứng dụng ngân hàng.
   - **Giới hạn `AccessibilityService` chỉ riêng cho `com.hg.moneymanager.budgetapp`** (`android:packageNames`).

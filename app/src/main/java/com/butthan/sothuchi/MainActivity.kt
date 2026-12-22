@@ -12,9 +12,11 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -25,8 +27,10 @@ import com.butthan.sothuchi.model.TxType
 import com.butthan.sothuchi.parser.GeminiExpenseParser
 import com.butthan.sothuchi.service.ButThanForegroundService
 import com.butthan.sothuchi.speech.DictationManager
+import com.butthan.sothuchi.updater.AppUpdater
 import com.google.android.material.switchmaterial.SwitchMaterial
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,9 +55,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvPermAccessibilityStatus: TextView
     private lateinit var etGeminiKey: EditText
     private lateinit var btnSaveKey: Button
+    private lateinit var tvCurrentVersion: TextView
+    private lateinit var tvUpdateStatus: TextView
+    private lateinit var pbUpdate: ProgressBar
+    private lateinit var btnCheckUpdate: Button
     private lateinit var tvHistoryList: TextView
 
     private var pendingItems: List<ExpenseItem> = emptyList()
+    private var pendingInstallApk: File? = null
     private var suppressSwitchCallbacks = false
 
     private val micPermissionLauncher = registerForActivityResult(
@@ -95,6 +104,11 @@ class MainActivity : AppCompatActivity() {
         if (shouldRunFg && !ButThanForegroundService.isServiceRunning) {
             runCatching { ButThanForegroundService.syncService(this) }
         }
+        val apkToInstall = pendingInstallApk
+        if (apkToInstall != null && apkToInstall.exists() && packageManager.canRequestPackageInstalls()) {
+            pendingInstallApk = null
+            AppUpdater.triggerInstall(this, apkToInstall)
+        }
     }
 
     override fun onPause() {
@@ -122,9 +136,14 @@ class MainActivity : AppCompatActivity() {
         tvPermAccessibilityStatus = findViewById(R.id.tvPermAccessibilityStatus)
         etGeminiKey = findViewById(R.id.etGeminiKey)
         btnSaveKey = findViewById(R.id.btnSaveKey)
+        tvCurrentVersion = findViewById(R.id.tvCurrentVersion)
+        tvUpdateStatus = findViewById(R.id.tvUpdateStatus)
+        pbUpdate = findViewById(R.id.pbUpdate)
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate)
         tvHistoryList = findViewById(R.id.tvHistoryList)
 
         etGeminiKey.setText(prefs.geminiApiKey)
+        tvCurrentVersion.text = "Phiên bản hiện tại: v${getInstalledVersionName()}"
     }
 
     private fun setupListeners() {
@@ -195,6 +214,97 @@ class MainActivity : AppCompatActivity() {
         btnSaveKey.setOnClickListener {
             prefs.geminiApiKey = etGeminiKey.text?.toString().orEmpty()
             Toast.makeText(this, "Đã lưu Gemini API Key", Toast.LENGTH_SHORT).show()
+        }
+
+        btnCheckUpdate.setOnClickListener {
+            checkForAppUpdate()
+        }
+    }
+
+    private fun getInstalledVersionName(): String {
+        return runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.0"
+        }.getOrDefault("1.0")
+    }
+
+    private fun checkForAppUpdate() {
+        val currentVersion = getInstalledVersionName()
+        btnCheckUpdate.isEnabled = false
+        pbUpdate.visibility = View.GONE
+        tvUpdateStatus.text = "Đang kiểm tra phiên bản mới..."
+
+        lifecycleScope.launch {
+            when (val res = AppUpdater.checkLatest(currentVersion)) {
+                is AppUpdater.CheckResult.UpToDate -> {
+                    btnCheckUpdate.isEnabled = true
+                    tvUpdateStatus.text = "Bạn đang dùng bản mới nhất (v$currentVersion)."
+                }
+                is AppUpdater.CheckResult.Error -> {
+                    btnCheckUpdate.isEnabled = true
+                    tvUpdateStatus.text = res.message
+                }
+                is AppUpdater.CheckResult.UpdateAvailable -> {
+                    btnCheckUpdate.isEnabled = true
+                    val rel = res.release
+                    val sizeMb = String.format(Locale.US, "%.1f", rel.sizeBytes / (1024.0 * 1024.0))
+                    tvUpdateStatus.text = "Có bản mới ${rel.tagName} (~$sizeMb MB)."
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Có bản cập nhật ${rel.tagName}")
+                        .setMessage(
+                            buildString {
+                                append("Phiên bản hiện tại: v$currentVersion\n")
+                                append("Dung lượng tải: ~$sizeMb MB\n")
+                                if (rel.notes.isNotBlank()) {
+                                    append("\nThay đổi:\n")
+                                    append(rel.notes)
+                                }
+                            }
+                        )
+                        .setPositiveButton("Tải & Cài đặt") { _, _ ->
+                            downloadAndInstallUpdate(rel)
+                        }
+                        .setNegativeButton("Để sau", null)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun downloadAndInstallUpdate(rel: AppUpdater.ReleaseInfo) {
+        btnCheckUpdate.isEnabled = false
+        pbUpdate.visibility = View.VISIBLE
+        pbUpdate.progress = 0
+        tvUpdateStatus.text = "Đang bắt đầu tải ${rel.tagName}..."
+
+        lifecycleScope.launch {
+            try {
+                val apkFile = AppUpdater.downloadApk(
+                    context = this@MainActivity,
+                    apkUrl = rel.apkUrl,
+                    expectedSize = rel.sizeBytes
+                ) { percent, downloadedMb, totalMb ->
+                    pbUpdate.progress = percent
+                    val dlStr = String.format(Locale.US, "%.1f", downloadedMb)
+                    val totStr = String.format(Locale.US, "%.1f", totalMb)
+                    tvUpdateStatus.text = "Đang tải ${rel.tagName}: $percent% ($dlStr / $totStr MB)"
+                }
+                pbUpdate.progress = 100
+                tvUpdateStatus.text = "Đã tải xong ${rel.tagName}, đang mở trình cài đặt..."
+                val launched = AppUpdater.triggerInstall(this@MainActivity, apkFile)
+                if (!launched) {
+                    pendingInstallApk = apkFile
+                    tvUpdateStatus.text = "Hãy bật \"Cho phép từ nguồn này\" rồi bấm Quay lại để cài."
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Bật \"Cho phép từ nguồn này\" cho Bút Thần rồi quay lại để tự cài đặt",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                tvUpdateStatus.text = "Lỗi tải bản cập nhật: ${e.message ?: "Không xác định"}"
+            } finally {
+                btnCheckUpdate.isEnabled = true
+            }
         }
     }
 
