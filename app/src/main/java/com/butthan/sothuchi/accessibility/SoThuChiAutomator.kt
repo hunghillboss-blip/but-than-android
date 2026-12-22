@@ -268,8 +268,10 @@ object SoThuChiAutomator {
         }
         delay(500L)
 
-        // If still on Entry screen with 'Xong' visible, retry tapping 'Xong' once
+        // If still on Entry screen with 'Xong' visible, dismiss possible IME and retry tapping 'Xong' once
         if (findAcrossRoots(service) { findNodeByDesc(it, "Ghi chép") } == null) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            delay(450L)
             findAcrossRoots(service) { findNodeByDesc(it, "Xong") }?.let { retryDone ->
                 Log.i(TAG, "Step 8 retry: tapping 'Xong' again")
                 clickNodeOrGesture(service, retryDone)

@@ -188,18 +188,17 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Gọi &quot;Hey Bút Thần&quot; để đánh thức (chạy nền)"
+                    android:text="Gọi &quot;Hey Bút Thần&quot; / &quot;Bút Thần ơi&quot; (chạy nền)"
                     android:textColor="@color/text_primary"
                     android:textSize="14sp" />
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchFloatingBubble"
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Hiện nút nổi Bút Thần trên mọi màn hình"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="6dp"
+                    android:text="Đã gỡ quyền hiện đè màn hình và giới hạn Trợ năng chỉ cho Sổ Thu Chi để tránh ảnh hưởng ứng dụng ngân hàng. Bạn có thể thêm ô &quot;Bút Thần&quot; vào thanh Cài đặt nhanh để bấm 1 chạm."
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -271,32 +270,6 @@
 
                     <TextView
                         android:id="@+id/tvPermAccessibilityStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Kiểm tra..."
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/rowPermOverlay"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingVertical="4dp">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="3. Quyền Hiện trên ứng dụng khác (Nút nổi)"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
-
-                    <TextView
-                        android:id="@+id/tvPermOverlayStatus"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Kiểm tra..."

@@ -47,10 +47,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etManualText: EditText
     private lateinit var btnParseManual: Button
     private lateinit var switchWakeWord: SwitchMaterial
-    private lateinit var switchFloatingBubble: SwitchMaterial
     private lateinit var tvPermMicStatus: TextView
     private lateinit var tvPermAccessibilityStatus: TextView
-    private lateinit var tvPermOverlayStatus: TextView
     private lateinit var etGeminiKey: EditText
     private lateinit var btnSaveKey: Button
     private lateinit var tvHistoryList: TextView
@@ -93,8 +91,7 @@ class MainActivity : AppCompatActivity() {
         ButThanForegroundService.onWakeStatusListener = { msg ->
             runOnUiThread { tvWakeStatus.text = msg }
         }
-        val shouldRunFg = (prefs.wakeWordEnabled && hasMicPermission()) ||
-            (prefs.bubbleEnabled && Settings.canDrawOverlays(this))
+        val shouldRunFg = prefs.wakeWordEnabled && hasMicPermission()
         if (shouldRunFg && !ButThanForegroundService.isServiceRunning) {
             runCatching { ButThanForegroundService.syncService(this) }
         }
@@ -121,10 +118,8 @@ class MainActivity : AppCompatActivity() {
         etManualText = findViewById(R.id.etManualText)
         btnParseManual = findViewById(R.id.btnParseManual)
         switchWakeWord = findViewById(R.id.switchWakeWord)
-        switchFloatingBubble = findViewById(R.id.switchFloatingBubble)
         tvPermMicStatus = findViewById(R.id.tvPermMicStatus)
         tvPermAccessibilityStatus = findViewById(R.id.tvPermAccessibilityStatus)
-        tvPermOverlayStatus = findViewById(R.id.tvPermOverlayStatus)
         etGeminiKey = findViewById(R.id.etGeminiKey)
         btnSaveKey = findViewById(R.id.btnSaveKey)
         tvHistoryList = findViewById(R.id.tvHistoryList)
@@ -190,29 +185,11 @@ class MainActivity : AppCompatActivity() {
             refreshWakeStatusText()
         }
 
-        switchFloatingBubble.setOnCheckedChangeListener { _, isChecked ->
-            if (suppressSwitchCallbacks) return@setOnCheckedChangeListener
-            if (isChecked && !Settings.canDrawOverlays(this)) {
-                prefs.bubbleEnabled = false
-                suppressSwitchCallbacks = true
-                switchFloatingBubble.isChecked = false
-                suppressSwitchCallbacks = false
-                openOverlayPermissionSettings()
-                return@setOnCheckedChangeListener
-            }
-            prefs.bubbleEnabled = isChecked
-            ButThanForegroundService.syncService(this)
-            refreshWakeStatusText()
-        }
-
         findViewById<View>(R.id.rowPermMic).setOnClickListener {
             requestMicAndNotificationPermissions()
         }
         findViewById<View>(R.id.rowPermAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
-        findViewById<View>(R.id.rowPermOverlay).setOnClickListener {
-            openOverlayPermissionSettings()
         }
 
         btnSaveKey.setOnClickListener {
@@ -279,7 +256,6 @@ class MainActivity : AppCompatActivity() {
     private fun refreshUi() {
         suppressSwitchCallbacks = true
         switchWakeWord.isChecked = prefs.wakeWordEnabled
-        switchFloatingBubble.isChecked = prefs.bubbleEnabled && Settings.canDrawOverlays(this)
         suppressSwitchCallbacks = false
 
         val micOk = hasMicPermission()
@@ -290,19 +266,15 @@ class MainActivity : AppCompatActivity() {
         tvPermAccessibilityStatus.text = if (accOk) "Đã bật" else "Chạm để bật"
         tvPermAccessibilityStatus.setTextColor(ContextCompat.getColor(this, if (accOk) R.color.ok_green else R.color.warn_amber))
 
-        val ovOk = Settings.canDrawOverlays(this)
-        tvPermOverlayStatus.text = if (ovOk) "Đã bật" else "Chạm để bật"
-        tvPermOverlayStatus.setTextColor(ContextCompat.getColor(this, if (ovOk) R.color.ok_green else R.color.warn_amber))
-
         refreshWakeStatusText()
         refreshHistory()
     }
 
     private fun refreshWakeStatusText() {
-        tvWakeStatus.text = when {
-            prefs.wakeWordEnabled -> ButThanForegroundService.liveWakeStatus
-            prefs.bubbleEnabled && Settings.canDrawOverlays(this) -> "Nút nổi đang bật trên màn hình"
-            else -> "Sẵn sàng bấm nút để đọc"
+        tvWakeStatus.text = if (prefs.wakeWordEnabled) {
+            ButThanForegroundService.liveWakeStatus
+        } else {
+            "Sẵn sàng bấm nút hoặc ô Cài đặt nhanh để đọc"
         }
     }
 
@@ -329,16 +301,6 @@ class MainActivity : AppCompatActivity() {
             perms.add(Manifest.permission.POST_NOTIFICATIONS)
         }
         micPermissionLauncher.launch(perms.toTypedArray())
-    }
-
-    private fun openOverlayPermissionSettings() {
-        Toast.makeText(this, "Hãy bật quyền \"Hiển thị trên ứng dụng khác\" cho Bút Thần", Toast.LENGTH_LONG).show()
-        startActivity(
-            Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-        )
     }
 
     private fun requestBatteryIgnoreIfNeeded() {

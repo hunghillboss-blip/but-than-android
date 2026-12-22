@@ -18,10 +18,6 @@ class ButThanPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_WAKE_WORD_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_WAKE_WORD_ENABLED, value).apply()
 
-    var bubbleEnabled: Boolean
-        get() = prefs.getBoolean(KEY_BUBBLE_ENABLED, false)
-        set(value) = prefs.edit().putBoolean(KEY_BUBBLE_ENABLED, value).apply()
-
     fun addHistory(record: HistoryRecord) {
         val list = getHistory().toMutableList()
         list.add(0, record)
@@ -72,7 +68,6 @@ class ButThanPrefs(context: Context) {
     companion object {
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_WAKE_WORD_ENABLED = "wake_word_enabled"
-        private const val KEY_BUBBLE_ENABLED = "bubble_enabled"
         private const val KEY_HISTORY = "history_json"
     }
 }
